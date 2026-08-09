@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>License Admin — Engineering Survey Tool</title>
+<meta name="robots" content="noindex, nofollow" />
+<style>
+  :root{
+    --bg:#020617; --panel:#0f172a; --border:#1e293b;
+    --text:#f1f5f9; --sub:#64748b; --amber:#f59e0b; --amberDark:#0b0f19;
+    --red:#f87171; --redbg:#450a0a; --green:#86efac; --greenbg:#052e16;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+  .wrap{max-width:760px;margin:0 auto;padding:20px 16px 60px;}
+  h1{font-size:18px;margin:0 0 4px;}
+  .sub{font-size:12px;color:var(--sub);margin:0 0 18px;}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;}
+  .card h2{font-size:14px;margin:0 0 10px;}
+  label{font-size:11px;color:var(--sub);display:block;margin-bottom:4px;}
+  input,select{background:#1e293b;border:1px solid #334155;color:var(--text);border-radius:6px;padding:8px 10px;font-size:13px;font-family:inherit;width:100%;margin-bottom:10px;}
+  .row{display:flex;gap:10px;flex-wrap:wrap;}
+  .row>*{flex:1;min-width:140px;}
+  button{background:var(--amber);color:var(--amberDark);border:none;border-radius:7px;padding:10px 14px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;}
+  button.secondary{background:transparent;border:1px solid var(--border);color:var(--text);font-weight:500;}
+  .msg-err{font-size:12px;color:var(--red);background:var(--redbg);border:1px solid #7f1d1d;border-radius:7px;padding:8px 10px;margin-top:10px;}
+  .msg-ok{font-size:12px;color:var(--green);background:var(--greenbg);border:1px solid #14532d;border-radius:7px;padding:8px 10px;margin-top:10px;}
+  table{width:100%;border-collapse:collapse;font-size:12px;}
+  th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--border);}
+  th{color:var(--sub);font-weight:500;font-size:11px;}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+  .pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10.5px;font-weight:600;}
+  .pill.active{background:var(--greenbg);color:var(--green);}
+  .pill.unused{background:#1e293b;color:var(--sub);}
+  .pill.revoked{background:var(--redbg);color:var(--red);}
+  .actions button{font-size:11px;padding:5px 8px;margin-right:4px;margin-top:4px;}
+  .keybar{display:flex;gap:8px;align-items:center;margin-bottom:16px;}
+  .keybar input{margin-bottom:0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>License Admin</h1>
+  <p class="sub">Private tool — keep this URL and your admin key to yourself. Everything here talks to the same /api/license endpoint the app uses.</p>
+
+  <div class="card keybar">
+    <div style="flex:1">
+      <label>Admin key</label>
+      <input id="adminKey" type="password" placeholder="Paste your LICENSE_ADMIN_KEY" />
+    </div>
+    <button class="secondary" id="saveKeyBtn">Save</button>
+  </div>
+
+  <div class="card">
+    <h2>Issue a new code</h2>
+    <div class="row">
+      <div>
+        <label>Customer (optional note)</label>
+        <input id="issueCustomer" placeholder="e.g. Musiime — CR18G" />
+      </div>
+      <div>
+        <label>Plan</label>
+        <select id="issuePlan">
+          <option value="weekly">Weekly — UGX 20,000</option>
+          <option value="monthly" selected>Monthly — UGX 60,000</option>
+          <option value="quarterly">Quarterly</option>
+          <option value="yearly">Yearly — UGX 600,000</option>
+        </select>
+      </div>
+    </div>
+    <button id="issueBtn">Generate code</button>
+    <div id="issueMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Renew a code</h2>
+    <p class="sub" style="margin-top:-6px">Extends from the current expiry if still active, or from today if already expired.</p>
+    <div class="row">
+      <div><label>Code</label><input id="renewCode" placeholder="XXXX-XXXX-XXXX-XXXX" /></div>
+    </div>
+    <button id="renewBtn">Renew</button>
+    <div id="renewMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Transfer a code to a new device</h2>
+    <p class="sub" style="margin-top:-6px">Ask the customer for their code and the Activation ID shown on their new device's License screen.</p>
+    <div class="row">
+      <div><label>Code</label><input id="rebindCode" placeholder="XXXX-XXXX-XXXX-XXXX" /></div>
+      <div><label>New Activation ID</label><input id="rebindDeviceId" placeholder="paste from customer" /></div>
+    </div>
+    <button id="rebindBtn">Transfer</button>
+    <div id="rebindMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Revoke a code</h2>
+    <div class="row">
+      <div><label>Code</label><input id="revokeCode" placeholder="XXXX-XXXX-XXXX-XXXX" /></div>
+    </div>
+    <button id="revokeBtn" style="background:var(--red);color:#450a0a">Revoke</button>
+    <div id="revokeMsg"></div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <h2 style="margin:0">All codes</h2>
+      <button class="secondary" id="listBtn">Refresh list</button>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Code</th><th>Customer</th><th>Plan</th><th>Status</th><th>Expires</th><th></th></tr></thead>
+        <tbody id="listBody"><tr><td colspan="6" style="color:var(--sub)">Tap "Refresh list" to load.</td></tr></tbody>
+      </table>
+    </div>
+    <div id="listMsg"></div>
+  </div>
+</div>
+
+<script>
+const API = '/api/license';
+
+function getKey(){ return document.getElementById('adminKey').value.trim(); }
+document.getElementById('adminKey').value = localStorage.getItem('esAdminKey') || '';
+document.getElementById('saveKeyBtn').addEventListener('click', ()=>{
+  localStorage.setItem('esAdminKey', getKey());
+  alert('Saved on this device.');
+});
+
+async function call(payload){
+  const res = await fetch(API, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({...payload, adminKey:getKey()})});
+  return res.json();
+}
+
+function fmtDate(iso){ return iso ? new Date(iso).toLocaleDateString() : '—'; }
+
+document.getElementById('issueBtn').addEventListener('click', async ()=>{
+  const msg=document.getElementById('issueMsg'); msg.innerHTML='';
+  const customer=document.getElementById('issueCustomer').value.trim();
+  const plan=document.getElementById('issuePlan').value;
+  try{
+    const data = await call({action:'admin_issue', customer, plan});
+    if(data.code){
+      msg.innerHTML = `<div class="msg-ok">Code generated: <span class="mono">${data.code}</span> — send this to the customer.</div>`;
+      document.getElementById('issueCustomer').value='';
+    } else {
+      msg.innerHTML = `<div class="msg-err">${data.error || 'Failed to issue code.'}</div>`;
+    }
+  }catch(e){ msg.innerHTML = `<div class="msg-err">Network error.</div>`; }
+});
+
+document.getElementById('renewBtn').addEventListener('click', async ()=>{
+  const msg=document.getElementById('renewMsg'); msg.innerHTML='';
+  const code=document.getElementById('renewCode').value.trim().toUpperCase();
+  if(!code){ msg.innerHTML=`<div class="msg-err">Enter a code.</div>`; return; }
+  try{
+    const data = await call({action:'admin_renew', code});
+    msg.innerHTML = data.ok
+      ? `<div class="msg-ok">Renewed — now expires ${fmtDate(data.rec.expiresAt)}.</div>`
+      : `<div class="msg-err">${data.error || 'Renew failed.'}</div>`;
+  }catch(e){ msg.innerHTML = `<div class="msg-err">Network error.</div>`; }
+});
+
+document.getElementById('rebindBtn').addEventListener('click', async ()=>{
+  const msg=document.getElementById('rebindMsg'); msg.innerHTML='';
+  const code=document.getElementById('rebindCode').value.trim().toUpperCase();
+  const newDeviceId=document.getElementById('rebindDeviceId').value.trim();
+  if(!code || !newDeviceId){ msg.innerHTML=`<div class="msg-err">Enter both the code and the new Activation ID.</div>`; return; }
+  try{
+    const data = await call({action:'admin_rebind', code, newDeviceId});
+    msg.innerHTML = data.ok
+      ? `<div class="msg-ok">Transferred. The old device's copy will show as inactive next time it checks.</div>`
+      : `<div class="msg-err">${data.error || 'Transfer failed.'}</div>`;
+  }catch(e){ msg.innerHTML = `<div class="msg-err">Network error.</div>`; }
+});
+
+document.getElementById('revokeBtn').addEventListener('click', async ()=>{
+  const msg=document.getElementById('revokeMsg'); msg.innerHTML='';
+  const code=document.getElementById('revokeCode').value.trim().toUpperCase();
+  if(!code){ msg.innerHTML=`<div class="msg-err">Enter a code.</div>`; return; }
+  if(!confirm(`Revoke ${code}? This cannot be undone from here.`)) return;
+  try{
+    const data = await call({action:'admin_revoke', code});
+    msg.innerHTML = data.ok ? `<div class="msg-ok">Revoked.</div>` : `<div class="msg-err">${data.error || 'Revoke failed.'}</div>`;
+  }catch(e){ msg.innerHTML = `<div class="msg-err">Network error.</div>`; }
+});
+
+document.getElementById('listBtn').addEventListener('click', async ()=>{
+  const msg=document.getElementById('listMsg'); msg.innerHTML='';
+  try{
+    const data = await call({action:'admin_list'});
+    if(!data.items){ msg.innerHTML = `<div class="msg-err">${data.error || 'Failed to load.'}</div>`; return; }
+    document.getElementById('listBody').innerHTML = data.items.length
+      ? data.items.map(r=>`<tr>
+          <td class="mono">${r.code}</td>
+          <td>${r.customer||'—'}</td>
+          <td>${r.plan}</td>
+          <td><span class="pill ${r.status}">${r.status}</span></td>
+          <td>${fmtDate(r.expiresAt)}</td>
+          <td class="actions">
+            <button class="secondary" onclick="document.getElementById('renewCode').value='${r.code}'">Renew</button>
+            <button class="secondary" onclick="document.getElementById('revokeCode').value='${r.code}'">Revoke</button>
+          </td>
+        </tr>`).join('')
+      : `<tr><td colspan="6" style="color:var(--sub)">No codes issued yet.</td></tr>`;
+  }catch(e){ msg.innerHTML = `<div class="msg-err">Network error.</div>`; }
+});
+</script>
+</body>
+</html>

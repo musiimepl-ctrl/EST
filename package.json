@@ -1,0 +1,8 @@
+{
+  "name": "engineering-survey-tool",
+  "private": true,
+  "description": "Engineering Survey Tool PWA + licensing API",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  }
+}
